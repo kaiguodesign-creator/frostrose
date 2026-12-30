@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《霜蔷镇》人物关系网图谱 · 1895 档案</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-deep: #0b0d12;
+      --bg-panel: #12151d;
+      --bg-card: #181c26;
+      --border-subtle: rgba(200, 164, 100, 0.22);
+      --text-main: #e6e0d4;
+      --text-muted: #8e96a8;
+      --crimson: #c93b4f;
+      --ice: #6bb6e6;
+      --brass: #c8a464;
+      --mist: #a678cc;
+      --ash: #7e8796;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .serif-title {
+      font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+      letter-spacing: 0.06em;
+    }
+
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.02);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(200, 164, 100, 0.28);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(200, 164, 100, 0.5);
+    }
+
+    #graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      user-select: none;
+    }
+    #graph-svg.dragging {
+      cursor: grabbing;
+    }
+
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.22s ease;
+    }
+    .node-group.dimmed {
+      opacity: 0.16;
+    }
+    .node-group:hover .node-ring {
+      filter: drop-shadow(0 0 10px currentColor);
+    }
+
+    .edge-group {
+      transition: opacity 0.22s ease;
+    }
+    .edge-group.dimmed {
+      opacity: 0.07;
+    }
+    .edge-label-bg {
+      fill: rgba(11, 13, 18, 0.86);
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 0.8;
+    }
+
+    .preset-btn {
+      transition: all 0.18s ease;
+    }
+    .preset-btn.active {
+      background: rgba(201, 59, 79, 0.2);
+      border-color: rgba(201, 59, 79, 0.72);
+      color: #f6e7e9;
+      box-shadow: 0 0 14px rgba(201, 59, 79, 0.22);
+    }
+
+    .filter-pill {
+      transition: all 0.18s ease;
+    }
+    .filter-pill.inactive {
+      opacity: 0.35;
+      filter: grayscale(0.7);
+    }
+
+    .toast-banner {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Navigation & Control Bar -->
+  <header class="shrink-0 bg-[#10131a]/95 border-b border-[#c8a464]/20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 backdrop-blur">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-full border border-[#c93b4f]/60 bg-[#1a1116] flex items-center justify-center shrink-0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c93b4f" stroke-width="1.6">
+          <path d="M12 2L14.5 8.5L21 9.5L16 14L17.5 20.5L12 17L6.5 20.5L8 14L3 9.5L9.5 8.5L12 2Z" opacity="0.35" fill="#c93b4f"/>
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="serif-title text-base md:text-lg font-semibold text-[#ece5d8] truncate">《霜蔷镇》人物关系网</h1>
+          <span class="hidden sm:inline-block text-[11px] px-1.5 py-0.5 rounded bg-[#c93b4f]/15 text-[#e58c99] border border-[#c93b4f]/30">1895 创作总案</span>
+        </div>
+        <p class="text-[11px] text-[#8e96a8] truncate hidden md:block">悬停高亮关系 · 点击查看表层与 AUTHOR 真相 · 拖拽节点可微调</p>
+      </div>
+    </div>
+
+    <!-- Search & Action Buttons -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="relative">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="搜索人物 / 关键词..."
+          class="w-40 sm:w-48 bg-[#171b24] border border-[#c8a464]/25 rounded-md pl-7 pr-2.5 py-1.5 text-xs text-[#e6e0d4] placeholder-[#6c7486] focus:outline-none focus:border-[#c8a464]/70"
+        />
+        <svg class="w-3.5 h-3.5 text-[#7e8796] absolute left-2.5 top-2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+      </div>
+
+      <button id="btn-toggle-labels" class="px-2.5 py-1.5 text-xs rounded-md bg-[#171b24] border border-[#c8a464]/25 text-[#d4cbb8] hover:border-[#c8a464]/60" title="切换显示全部连线标签">
+        全部标签: 关
+      </button>
+      <button id="btn-reset-view" class="px-2.5 py-1.5 text-xs rounded-md bg-[#171b24] border border-[#c8a464]/25 text-[#d4cbb8] hover:border-[#c8a464]/60" title="重置缩放与节点位置">
+        重置视图
+      </button>
+      <button id="btn-export-png" class="px-2.5 py-1.5 text-xs rounded-md bg-[#c93b4f]/20 border border-[#c93b4f]/55 text-[#f7dfe2] hover:bg-[#c93b4f]/35 font-medium" title="将当前关系图谱导出为高清 PNG 图片">
+        导出 PNG
+      </button>
+      <button id="btn-export-svg" class="hidden sm:inline-block px-2.5 py-1.5 text-xs rounded-md bg-[#171b24] border border-[#c8a464]/35 text-[#e4cfa3] hover:bg-[#c8a464]/15" title="导出矢量 SVG 文件">
+        SVG
+      </button>
+    </div>
+  </header>
+
+  <!-- View Preset & Edge Filter Strip -->
+  <div class="shrink-0 bg-[#0e1118] border-b border-white/5 px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-10">
+    <!-- Presets -->
+    <div id="preset-bar" class="flex items-center gap-1.5 flex-wrap">
+      <button data-preset="all" class="preset-btn active px-2.5 py-1 rounded text-xs border border-white/10 text-[#d8d2c5]">完整图谱（全剧透）</button>
+      <button data-preset="core" class="preset-btn px-2.5 py-1 rounded text-xs border border-white/10 text-[#b4bac8] hover:text-white">核心情感与救赎线</button>
+      <button data-preset="power" class="preset-btn px-2.5 py-1 rounded text-xs border border-white/10 text-[#b4bac8] hover:text-white">权力三角与资源闭环</button>
+      <button data-preset="history" class="preset-btn px-2.5 py-1 rounded text-xs border border-white/10 text-[#b4bac8] hover:text-white">历史宿命与《逆绽篇》</button>
+      <button data-preset="canon" class="preset-btn px-2.5 py-1 rounded text-xs border border-white/10 text-[#b4bac8] hover:text-white">第一章 CANON 水位线</button>
+    </div>
+
+    <!-- Edge Type Toggles -->
+    <div id="edge-filter-bar" class="flex items-center gap-2 flex-wrap text-[11px]">
+      <button data-etype="bond" class="filter-pill flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#6bb6e6]/12 border border-[#6bb6e6]/40 text-[#9ad0f2]">
+        <span class="w-3 h-0.5 bg-[#6bb6e6] inline-block"></span>情感 / 联觉 / 救赎
+      </button>
+      <button data-etype="power" class="filter-pill flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#d9485b]/12 border border-[#d9485b]/40 text-[#f095a2]">
+        <span class="w-3 h-0.5 bg-[#d9485b] inline-block"></span>权力控制 / 资源闭环
+      </button>
+      <button data-etype="fate" class="filter-pill flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#a678cc]/12 border border-[#a678cc]/40 text-[#cfaee8]">
+        <span class="w-3 h-0.5 border-t border-dashed border-[#a678cc] inline-block"></span>历史宿命 / 血脉文献
+      </button>
+      <button data-etype="intel" class="filter-pill flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#c8a464]/12 border border-[#c8a464]/40 text-[#e4c890]">
+        <span class="w-3 h-0.5 border-t border-dotted border-[#c8a464] inline-block"></span>情报 / 监视 / 博弈
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Workspace: SVG Canvas + Collapsible Inspector Sidebar -->
+  <main class="flex-1 relative flex overflow-hidden">
+    <!-- Graph Viewport -->
+    <div class="flex-1 relative overflow-hidden bg-[#0b0d12]">
+      <svg id="graph-svg" viewBox="35 20 1580 990" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Radial atmospheric glow -->
+          <radialGradient id="bg-vignette" cx="50%" cy="44%" r="62%">
+            <stop offset="0%" stop-color="#171b27" />
+            <stop offset="55%" stop-color="#0f121a" />
+            <stop offset="100%" stop-color="#080a0e" />
+          </radialGradient>
+
+          <!-- Arrow Markers -->
+          <marker id="arrow-bond" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6bb6e6" />
+          </marker>
+          <marker id="arrow-power" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d9485b" />
+          </marker>
+          <marker id="arrow-fate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a678cc" />
+          </marker>
+          <marker id="arrow-intel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c8a464" />
+          </marker>
+        </defs>
+
+        <!-- Background Layer -->
+        <rect x="-2000" y="-2000" width="5680" height="5060" fill="url(#bg-vignette)" />
+
+        <!-- Pan & Zoom World Group -->
+        <g id="viewport-group">
+          <!-- Atmospheric Zone Rings & Labels -->
+          <g id="backdrop-zones" opacity="0.9">
+            <!-- Subtle concentric thematic rings -->
+            <ellipse cx="840" cy="480" rx="780" ry="490" fill="none" stroke="rgba(200,164,100,0.06)" stroke-width="1.2" stroke-dasharray="6 6"/>
+            <ellipse cx="840" cy="445" rx="540" ry="340" fill="none" stroke="rgba(201,59,79,0.08)" stroke-width="1.2"/>
+            <ellipse cx="840" cy="395" rx="285" ry="190" fill="rgba(166,120,204,0.025)" stroke="rgba(166,120,204,0.12)" stroke-width="1"/>
+
+            <!-- Regional Watermark Labels -->
+            <text x="840" y="42" text-anchor="middle" fill="rgba(166,120,204,0.42)" font-size="12" letter-spacing="4">深层源头 · 历史幽灵与薛定谔邪神</text>
+            <text x="165" y="128" text-anchor="middle" fill="rgba(107,182,230,0.4)" font-size="12" letter-spacing="3">柯兰诊所 · 外来变量</text>
+            <text x="1370" y="110" text-anchor="middle" fill="rgba(217,72,91,0.44)" font-size="12" letter-spacing="3">权力核心 · 互斥统治三角</text>
+            <text x="200" y="972" text-anchor="middle" fill="rgba(160,170,185,0.42)" font-size="12" letter-spacing="3">酒馆与岗亭 · 呼吸空间</text>
+            <text x="760" y="1008" text-anchor="middle" fill="rgba(160,170,185,0.38)" font-size="12" letter-spacing="3">矿区、孤儿院与地下底层</text>
+            <text x="1450" y="965" text-anchor="middle" fill="rgba(200,164,100,0.42)" font-size="12" letter-spacing="3">齿轮 · 被软肋绑架的执行者</text>
+          </g>
+
+          <!-- Edges Layer -->
+          <g id="edges-layer"></g>
+          <!-- Edge Labels Layer -->
+          <g id="edge-labels-layer"></g>
+          <!-- Nodes Layer -->
+          <g id="nodes-layer"></g>
+        </g>
+      </svg>
+
+      <!-- Bottom-left Legend & Zoom Controls -->
+      <div class="absolute bottom-3 left-3 flex flex-col gap-2 pointer-events-none z-10">
+        <div class="pointer-events-auto bg-[#12151d]/90 border border-[#c8a464]/20 rounded-lg px-3 py-2 backdrop-blur text-[11px] flex flex-wrap items-center gap-x-3.5 gap-y-1.5 max-w-xl">
+          <span class="flex items-center gap-1.5 text-[#c8d8e6]"><span class="w-2.5 h-2.5 rounded-full bg-[#6bb6e6]"></span>主角 / 诊所</span>
+          <span class="flex items-center gap-1.5 text-[#d7c6eb]"><span class="w-2.5 h-2.5 rounded-full bg-[#a678cc]"></span>双子 / 银血宿命</span>
+          <span class="flex items-center gap-1.5 text-[#f2b8c0]"><span class="w-2.5 h-2.5 rounded-full bg-[#d9485b]"></span>权力核心 / 黑蔷薇</span>
+          <span class="flex items-center gap-1.5 text-[#e8d2a6]"><span class="w-2.5 h-2.5 rounded-full bg-[#c8a464]"></span>齿轮执行者</span>
+          <span class="flex items-center gap-1.5 text-[#b6becb]"><span class="w-2.5 h-2.5 rounded-full bg-[#7e8796]"></span>灰色配角 / 底层</span>
+          <span class="flex items-center gap-1.5 text-[#9ca3af]"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-[#a678cc]"></span>已故 / 历史人物</span>
+        </div>
+      </div>
+
+      <!-- Bottom-right Zoom Controls -->
+      <div class="absolute bottom-3 right-3 flex items-center gap-1 bg-[#12151d]/90 border border-[#c8a464]/20 rounded-lg p-1 backdrop-blur z-10">
+        <button id="btn-zoom-out" class="w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 text-[#d4cbb8] text-sm font-bold" title="缩小">−</button>
+        <span id="zoom-readout" class="text-[11px] text-[#9aa0ae] w-11 text-center font-mono">100%</span>
+        <button id="btn-zoom-in" class="w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 text-[#d4cbb8] text-sm font-bold" title="放大">+</button>
+        <button id="btn-fit-screen" class="px-2 h-7 flex items-center justify-center rounded hover:bg-white/10 text-[#c8a464] text-[11px]" title="适配画布">适配</button>
+      </div>
+
+      <!-- Stats Pill Top-left -->
+      <div id="stats-pill" class="absolute top-3 left-3 bg-[#12151d]/85 border border-white/10 rounded-md px-2.5 py-1 text-[11px] text-[#9aa0ae] backdrop-blur pointer-events-none">
+        显示 28 位人物 · 52 条关系
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast-banner opacity-0 pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 bg-[#1c212e] border border-[#c8a464]/50 text-[#f3ead8] text-xs px-3.5 py-1.5 rounded-full shadow-lg z-30">
+        已导出高清图片
+      </div>
+    </div>
+
+    <!-- Right Inspector Panel -->
+    <aside id="inspector-panel" class="w-80 lg:w-96 shrink-0 bg-[#11141c] border-l border-[#c8a464]/20 flex flex-col overflow-hidden z-10 transition-all duration-200 hidden md:flex">
+      <div class="px-4 py-3 border-b border-white/8 flex items-center justify-between bg-[#151923]">
+        <span class="text-xs uppercase tracking-widest text-[#c8a464] font-semibold">人物档案检视</span>
+        <button id="btn-close-inspector" class="text-[#8e96a8] hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-white/5 md:hidden">关闭</button>
+      </div>
+      <div id="inspector-content" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED CHARACTER & RELATIONSHIP DATA (100% from 霜蔷镇_创作总案.md)
+    // =========================================================================
+    const FACTION_META = {
+      protagonist: { label: "主角 / 诊所", color: "#6bb6e6", fill: "#122330", stroke: "#6bb6e6" },
+      silver:      { label: "双子 / 银血宿命", color: "#a678cc", fill: "#21162b", stroke: "#a678cc" },
+      power:       { label: "权力核心 / 黑蔷薇", color: "#d9485b", fill: "#291218", stroke: "#d9485b" },
+      gear:        { label: "齿轮执行者", color: "#c8a464", fill: "#241d12", stroke: "#c8a464" },
+      gray:        { label: "灰色配角 / 底层", color: "#8c96a6", fill: "#1a1e26", stroke: "#8c96a6" },
+      eldritch:    { label: "薛定谔邪神", color: "#e05270", fill: "#1f0a14", stroke: "#e05270" }
+    };
+
+    const EDGE_META = {
+      bond:  { label: "情感 / 联觉 / 救赎", color: "#6bb6e6", dash: "",      marker: "url(#arrow-bond)" },
+      power: { label: "权力控制 / 资源闭环", color: "#d9485b", dash: "",      marker: "url(#arrow-power)" },
+      fate:  { label: "历史宿命 / 血脉文献", color: "#a678cc", dash: "6 4",   marker: "url(#arrow-fate)" },
+      intel: { label: "情报 / 监视 / 博弈", color: "#c8a464", dash: "2.5 3", marker: "url(#arrow-intel)" }
+    };
+
+    const NODES = [
+      // --- Deep Source / Past / Eldritch ---
+      {
+        id: "uhmr", name: "乌姆尔·萨恩", subtitle: "棘蔷薇之主", faction: "eldritch", shape: "diamond",
+        x: 840, y: 112, r: 30, deceased: false, canonCh1: false,
+        presets: ["all", "core", "power", "history"],
+        publicRole: "镇民口中忌讳的传说与低语",
+        authorTruth: "处于“薛定谔状态”的次级邪神（永绽的荆棘），以贵族银血与人类欲望为食。从不直接现身，只通过渗血黑蔷薇、镜中多出一人与古语触发词渗透。",
+        tags: ["薛定谔邪神", "镜湖冰眼", "荆棘种子"],
+        note: "叙事原则：永远不揭示其是否真实存在，保持理性解释与超自然解释并存。"
+      },
+      {
+        id: "celestina", name: "塞蕾丝蒂娜", subtitle: "逆绽先驱 (已故)", faction: "silver", shape: "circle",
+        x: 560, y: 155, r: 24, deceased: true, canonCh1: false,
+        presets: ["all", "core", "history"],
+        publicRole: "修女口中遭受“神罚”的禁忌白魔女",
+        authorTruth: "1880 年冬至发动“心智的雪崩”叛乱，写下《逆绽篇》并拆成三份钉在霜蔷镇咽喉上，最终独自走入镜湖冰眼自我冰封，冻死体内神明之种。",
+        tags: ["1880叛乱", "《逆绽篇》三卷", "镜湖冰封"],
+        note: "她的丝带至今被克拉莉莎当作忏悔仪式保存。"
+      },
+      {
+        id: "isolde", name: "伊索尔德", subtitle: "No.013 (已故)", faction: "silver", shape: "circle",
+        x: 270, y: 150, r: 22, deceased: true, canonCh1: false,
+        presets: ["all", "core", "history"],
+        publicRole: "（第一章仅见 No.013 银发与节拍器，身份未揭）",
+        authorTruth: "黑蔷薇会军事化变现的早期实验品，被编入北境敢死队。1885 年临死前在莱因哈特怀中露出“深渊般的狂喜”，炸碎了他的医学理性世界观。",
+        tags: ["1885北境防线", "银制节拍器", "No.013银发"],
+        note: "莱因哈特追踪十年的真正源头。"
+      },
+
+      // --- Protagonist & Clinic ---
+      {
+        id: "reinhart", name: "莱因哈特·诺德", subtitle: "特派医生 / 少校", faction: "protagonist", shape: "circle",
+        x: 385, y: 445, r: 34, deceased: false, canonCh1: true,
+        presets: ["all", "core", "power", "history", "canon"],
+        publicRole: "帝国中央医院精神科副主任医师，特派调查银血症（克拉莉莎已揭破其“诺德少校”军方身份）",
+        authorTruth: "前北境军医，患有镜像触觉联觉，用“专业性”作盔甲。来镇真实动机是追查 1885 年伊索尔德事件源头。后期将以《逆绽篇》“以毒攻毒”救双子。",
+        tags: ["镜像触觉联觉", "银发标本013-029", "节拍器/柠檬糖/扁酒壶"],
+        note: "对塞莱斯汀联觉呈“生理真空”，对塞西莉亚呈“未知失能”。"
+      },
+      {
+        id: "irene", name: "艾琳·柯兰", subtitle: "诊所护士", faction: "protagonist", shape: "circle",
+        x: 215, y: 355, r: 25, deceased: false, canonCh1: true,
+        presets: ["all", "core", "power", "canon"],
+        publicRole: "柯兰小诊所冷血护士，高领毛衣、阁楼三道门栓、身带枪械保养油与火药余烬味",
+        authorTruth: "前任老医生亚瑟·柯兰之女。父亲被镇长投毒杀害后，她冷血清理尸体并伪造死亡证明，向系统递交“投名状”，通过物化自己来防御疯狂。",
+        tags: ["投名状", "三道门栓", "物化防御"],
+        note: "莱因哈特的存在挑战了她“顺从是唯一出路”的合理化叙事。"
+      },
+      {
+        id: "arthur", name: "亚瑟·柯兰", subtitle: "前任医生 (已故)", faction: "protagonist", shape: "circle",
+        x: 112, y: 215, r: 20, deceased: true, canonCh1: false,
+        presets: ["all", "power", "history"],
+        publicRole: "上一任死因不明的镇上老医生",
+        authorTruth: "曾是镇长帮凶，因残存良知试图在病理报告中夹带求救信号，于 1895 年 11 月 10 日被镇长精准投毒灭口。",
+        tags: ["1895.11.10遇害", "逻辑断裂的报告", "悲剧妥协者"],
+        note: "他的死直接引来了帝国军部与莱因哈特的介入。"
+      },
+
+      // --- Twins & Lilith ---
+      {
+        id: "cecilia", name: "塞西莉亚", subtitle: "妹妹 · 迷离毒雾", faction: "silver", shape: "circle",
+        x: 685, y: 265, r: 26, deceased: false, canonCh1: true,
+        presets: ["all", "core", "history", "canon"],
+        publicRole: "艾尔维尼亚公爵家病弱双子之一，黏人、眼神涣散、对莱因哈特触摸呈反常贪婪",
+        authorTruth: "双子中的“天线与溢出”，承担精神侵蚀与灵视，灵魂直连乌姆尔·萨恩。习惯解离性顺从（“只要我听话，姐姐就不会疼了”）。",
+        tags: ["灵视报警器", "联觉反向失能", "仪式主体"],
+        note: "救她会让莱因哈特面临彻底的失能。"
+      },
+      {
+        id: "celestine", name: "塞莱斯汀", subtitle: "姐姐 · 破碎坚冰", faction: "silver", shape: "circle",
+        x: 665, y: 500, r: 26, deceased: false, canonCh1: true,
+        presets: ["all", "core", "history", "canon"],
+        publicRole: "公爵家双子姐姐，高傲冷漠、雷诺氏综合征、颈部有陈旧蜈蚣状勒痕",
+        authorTruth: "双子中的“盾牌与容器”，14 岁曾自杀未遂。强迫性理智拒绝承认超自然；灵魂被部分封锁，导致莱因哈特触摸她时呈“绝对生理真空”。",
+        tags: ["替代性受难", "14岁自杀旧疤", "理智盟友"],
+        note: "与妹妹存在痛觉单向传输、情绪双向增幅与 50 米距离限制。"
+      },
+      {
+        id: "lilith", name: "莉莉丝", subtitle: "温室女工 · 银血远亲", faction: "silver", shape: "circle",
+        x: 1035, y: 625, r: 22, deceased: false, canonCh1: false,
+        presets: ["all", "power", "history"],
+        publicRole: "艾尔维斯温室最底层女工，双子远房堂妹，长期吸入黑蔷薇花粉出现早期银血症",
+        authorTruth: "母亲临终前将《逆绽篇·血脉之卷》缝进她的旧毛衣夹层。直到结局都无人发现——解药贴着心脏，她却一无所知地走向枯萎。",
+        tags: ["《血脉之卷》盲目持有者", "代际创伤", "自卫匕首"],
+        note: "极致悲剧美学担当。"
+      },
+
+      // --- Power Core & Clarissa ---
+      {
+        id: "clarissa", name: "克拉莉莎", subtitle: "监护人 / 荆棘鸟", faction: "power", shape: "circle",
+        x: 970, y: 385, r: 29, deceased: false, canonCh1: true,
+        presets: ["all", "core", "power", "history", "canon"],
+        publicRole: "艾尔维尼亚远亲、双子监护人，黑丧服配银柄教鞭，以毒理药物控制双子并揭破莱因哈特少校身份",
+        authorTruth: "黑蔷薇会管理层（荆棘鸟）。1880 年叛乱时因恐惧选择下跪出卖同伴。写下扭曲历史的“假手札”自我催眠，是“未能被拯救的塞蕾丝蒂娜”。",
+        tags: ["沉没成本谬误", "假手札负片", "塞蕾丝蒂娜丝带"],
+        note: "莱因哈特反向阅读她的假手札拼出真经轮廓，并在终局击穿她。"
+      },
+      {
+        id: "viktor", name: "维克托·霍恩", subtitle: "镇长 · 商业变现", faction: "power", shape: "circle",
+        x: 1245, y: 315, r: 28, deceased: false, canonCh1: false,
+        presets: ["all", "power", "history"],
+        publicRole: "摄政王私生子、霜蔷镇镇长，微笑和蔼，掌控行政与药品签字权",
+        authorTruth: "黑蔷薇会最高级“黑蔷薇”之一。视银血女孩为卖给帝国权贵的活体商品；每晚盯着办公桌上的《逆绽篇·诛心之卷》发抖，深陷权力恐慌。",
+        tags: ["《诛心之卷》恐惧", "商业变现", "动摇的忠诚"],
+        note: "厌恶神父弄坏“货物”，甚至会顺水推舟借莱因哈特之手除掉神父。"
+      },
+      {
+        id: "elias", name: "埃利亚斯神父", subtitle: "圣咏礼拜堂 · 原教旨", faction: "power", shape: "circle",
+        x: 1135, y: 155, r: 23, deceased: false, canonCh1: false,
+        presets: ["all", "power", "history"],
+        publicRole: "圣咏礼拜堂温和瘦削的神父，以宗教教育维持秩序",
+        authorTruth: "黑蔷薇会中最真诚的邪神信徒。不在乎权贵的钱，刻意破坏镇长的安全阈值施加超量折磨以唤醒荆棘之主；曾为双子生母做“临终祷告”。",
+        tags: ["原教旨献祭", "与镇长路线互斥", "精神洗脑"],
+        note: "权力三角中制造“解谜错位”的关键节点。"
+      },
+      {
+        id: "friedrich", name: "弗里德里希", subtitle: "温室商人 · 后勤总管", faction: "power", shape: "circle",
+        x: 1270, y: 515, r: 25, deceased: false, canonCh1: false,
+        presets: ["all", "power"],
+        publicRole: "艾尔维斯温室主人，肥胖、常戴防毒面具，垄断全镇煤炭与盈利产业",
+        authorTruth: "黑蔷薇会后勤总管。只关心“蔷薇的成色”，正是他建议镇长抽空全镇止痛药，因为其中成分是提纯“蔷薇精华”的必备催化剂。",
+        tags: ["止痛药催化剂真相", "工业与病理枢纽", "资源闭环核心"],
+        note: "连接矿区血汗与黑木宅邸奢靡的管道。"
+      },
+      {
+        id: "margret", name: "玛格丽特", subtitle: "镇长妻子 · 档案员", faction: "gear", shape: "circle",
+        x: 1475, y: 245, r: 19, deceased: false, canonCh1: false,
+        presets: ["all", "power", "history"],
+        publicRole: "镇长维克托之妻、镇公所档案管理员，银血远支",
+        authorTruth: "知晓丈夫秘密但因婚姻与家族忠诚保持沉默；对塞蕾丝蒂娜既嫉妒又同情，结局可能以关键档案换取救赎。",
+        tags: ["镇公所档案室", "银血远支", "潜在倒戈"],
+        note: "档案室藏有旧家族记录与伪造文件。"
+      },
+
+      // --- Gears (Coerced Enforcers) ---
+      {
+        id: "harlan", name: "哈兰·格雷", subtitle: "治安队长", faction: "gear", shape: "circle",
+        x: 175, y: 535, r: 21, deceased: false, canonCh1: false,
+        presets: ["all", "power"],
+        publicRole: "失去一只耳朵的沉默治安队长，负责监视外来军医",
+        authorTruth: "为换取瘫痪母亲的救命药甘当镇长走狗。病态暗恋艾琳并知晓其父死因（曾亲手将老柯兰尸体带回诊所）。",
+        tags: ["软肋:瘫痪母亲", "暗恋艾琳", "带回老柯兰尸体"],
+        note: "针对莱因哈特一半源于嫉妒，一半源于害怕艾琳卷入死局。"
+      },
+      {
+        id: "gustavus", name: "古斯塔夫", subtitle: "税务主簿 · 黑账", faction: "gear", shape: "circle",
+        x: 1495, y: 445, r: 20, deceased: false, canonCh1: false,
+        presets: ["all", "power"],
+        publicRole: "手指沾满蓝黑墨水的胆小基层文官",
+        authorTruth: "管理白账与人口贩卖“黑账”（以高山黑蔷薇/纯银器皿为代号），只为给瘫痪十年的妻子艾尔莎换取帝都进口续命药。",
+        tags: ["软肋:瘫痪妻子", "地窖黑账", "道德困境"],
+        note: "莱因哈特找到黑账却因见其照料瘫妻而无法下手的解谜错位点。"
+      },
+      {
+        id: "rurik", name: "鲁里克", subtitle: "物流队长 · 押运", faction: "gear", shape: "circle",
+        x: 1500, y: 615, r: 20, deceased: false, canonCh1: false,
+        presets: ["all", "power"],
+        publicRole: "下半张脸有严重冻伤疤痕的残暴兵痞",
+        authorTruth: "负责深夜押运银血女孩前往帝都，19 岁儿子雷欧在帝都军事学院实质是人质。",
+        tags: ["软肋:帝都人质儿子", "深夜马车路线", "麻绳纤维线索"],
+        note: "手下押运受伤来诊所时将暴露关键物证。"
+      },
+      {
+        id: "kyriakos", name: "希里亚科斯", subtitle: "矿监 · 平庸之恶", faction: "gear", shape: "circle",
+        x: 1185, y: 745, r: 21, deceased: false, canonCh1: false,
+        presets: ["all", "power"],
+        publicRole: "戴单片眼镜、持银饰手杖的矿区管理者，镇长忠实走狗",
+        authorTruth: "典型的“平庸之恶”，将矿工视为可计量成本。为满足温室供暖配额强令工人在无支撑盲井掘进，直接酿成第一章末矿难。",
+        tags: ["第一章矿难元凶", "平庸之恶", "煤炭配额"],
+        note: "资源闭环最底端的施压齿轮。"
+      },
+      {
+        id: "august", name: "奥古斯特", subtitle: "邮局局长 · 截留者", faction: "gear", shape: "circle",
+        x: 1445, y: 805, r: 20, deceased: false, canonCh1: false,
+        presets: ["all", "power", "history"],
+        publicRole: "兢兢业业的帝国电报中转员",
+        authorTruth: "1880 年因极度恐惧截留了塞蕾丝蒂娜的求救电报。因害怕报应只能一条道走到黑，后续也会截留莱因哈特发往帝国的求救电报。",
+        tags: ["1880截留电报", "恐惧驱动背叛", "信息封锁"],
+        note: "莱因哈特镇静剂耗尽后试图联系帝国的最大阻碍。"
+      },
+      {
+        id: "annabel", name: "修女安娜贝尔", subtitle: "孤儿院 · 洗脑者", faction: "gear", shape: "circle",
+        x: 635, y: 865, r: 20, deceased: false, canonCh1: false,
+        presets: ["all", "power", "history"],
+        publicRole: "孤儿院慈爱修女、学校温柔守护者",
+        authorTruth: "最高效的毒药灌输者，从童年篡改历史记忆（把逆绽说成神罚），单独照顾银血孩童，1892 年将裘德判定为“劣等土壤”赶出孤儿院。",
+        tags: ["篡改历史记忆", "驱逐裘德", "孤儿院筛选"],
+        note: "在裘德脑中植入了“系统性盲区”的源头。"
+      },
+
+      // --- Gray Supporting / Breathing Space / Underground ---
+      {
+        id: "karl", name: "卡尔·莫德", subtitle: "酒馆老板 · 观察者", faction: "gray", shape: "circle",
+        x: 255, y: 705, r: 24, deceased: false, canonCh1: true,
+        presets: ["all", "core", "history", "canon"],
+        publicRole: "银霜杯酒馆粗鲁壮硕的老板，左眼旧疤，保养短柄铁棒，不主动提镇长",
+        authorTruth: "前黑蔷薇会低级执行者，妻子死于 1880 血腥清洗。心如死灰的复仇观察者，暗中给系统使绊子，也是莱因哈特在镇上最稳定的低密度呼吸空间。",
+        tags: ["1880丧妻", "前执行者", "低密度呼吸空间"],
+        note: "第一章末酒馆“不提镇长”是老兵的克制与对比性空白伏笔。"
+      },
+      {
+        id: "clara", name: "克拉拉", subtitle: "酒馆女招待", faction: "gray", shape: "circle",
+        x: 112, y: 815, r: 20, deceased: false, canonCh1: true,
+        presets: ["all", "core", "canon"],
+        publicRole: "酒馆女招待，手上满是冻疮，左颧骨有四五天前的钝器挫伤，第二天缺席上班",
+        authorTruth: "岗亭看守鲍里斯之女。不在权力网内的纯粹受害者，是莱因哈特唯一可能建立“非工具性”温情连接的人。",
+        tags: ["非工具性温情", "颧骨挫伤", "极短视角人物"],
+        note: "读者最初容易误以为她的伤与黑蔷薇会有关。"
+      },
+      {
+        id: "boris", name: "鲍里斯", subtitle: "岗亭独眼看守", faction: "gray", shape: "circle",
+        x: 155, y: 895, r: 19, deceased: false, canonCh1: true,
+        presets: ["all", "canon"],
+        publicRole: "霜喉隘口独眼看守，登记极慢，初见时对莱因哈特摘帽行送葬礼",
+        authorTruth: "克拉拉之父，嗜酒贪腐、走私免税烟酒，但完全不知道地下庭院真相。后期重病送诊后被莱因哈特收编为下级眼线。",
+        tags: ["送葬手势(半兑现)", "权力的障眼法", "下级眼线"],
+        note: "送葬手势是对默许失去女儿的隐秘哀悼。"
+      },
+      {
+        id: "jude", name: "裘德", subtitle: "跑腿男孩 · 校准锚", faction: "gray", shape: "circle",
+        x: 445, y: 745, r: 22, deceased: false, canonCh1: true,
+        presets: ["all", "core", "canon"],
+        publicRole: "12 岁滑头跑腿男孩，接了莱因哈特银币委托却带回假情报被隐性揭穿",
+        authorTruth: "1892 年被赶出孤儿院。核心功能是莱因哈特的“感知校准锚点”与“系统性盲区”载体——他真心相信孤儿院植入的残缺常识，将在关键时刻误导或道出荒诞真相。",
+        tags: ["银币委托", "系统性盲区", "感知校准锚点"],
+        note: "可能对孤儿院里留下的银血孩子怀有隐秘愧疚。"
+      },
+      {
+        id: "beren", name: "老贝伦", subtitle: "老矿工 · 歌谣集", faction: "gray", shape: "circle",
+        x: 660, y: 650, r: 22, deceased: false, canonCh1: false,
+        presets: ["all", "history"],
+        publicRole: "73 岁半失明的废弃矿井独居“敲石人”，常哼唱诡异矿工歌谣",
+        authorTruth: "被愧疚压垮的掘墓人，曾被迫掩埋多具“枯萎品”（可能含双子生母）。文盲的他把塞蕾丝蒂娜交托的第一份残卷发酵成了藏有地下坐标的《地下歌谣集》。",
+        tags: ["《地下歌谣集》", "掘墓人", "冰湖无眼猫"],
+        note: "补齐黑蔷薇会物理销毁受害者的历史。"
+      },
+      {
+        id: "bruno", name: "布鲁诺", subtitle: "矿区工头", faction: "gray", shape: "circle",
+        x: 840, y: 745, r: 21, deceased: false, canonCh1: true,
+        presets: ["all", "power", "canon"],
+        publicRole: "半边脸有煤渣烫伤的粗鲁工头，矿难中跪求莱因哈特救兄弟的儿子",
+        authorTruth: "莱因哈特在矿区的情报窗口。急诊后把莱因哈特视作可托付性命的“主井支柱”，给莱因哈特带来一种他并不想要的沉重责任。",
+        tags: ["主井支柱的敬畏", "矿区情报窗口", "底层生存哲学"],
+        note: "夹在矿监希里亚科斯与矿工兄弟之间。"
+      },
+      {
+        id: "grem", name: "格雷姆·铁锤", subtitle: "边缘铁匠", faction: "gray", shape: "circle",
+        x: 945, y: 865, r: 19, deceased: false, canonCh1: false,
+        presets: ["all", "history"],
+        publicRole: "沉默寡言的镇上铁匠",
+        authorTruth: "1880 年曾为塞蕾丝蒂娜偷铸刺杀高层的匕首；如今又给莉莉丝打了一把自卫匕首，但这把匕首终将成为莉莉丝绝望爆发的催化剂。",
+        tags: ["两把反抗匕首", "宿命轮回"],
+        note: "映照小镇“反抗往往带来更深绝望”的基调。"
+      },
+      {
+        id: "hermann", name: "赫尔曼", subtitle: "老药剂师", faction: "gray", shape: "circle",
+        x: 445, y: 925, r: 19, deceased: false, canonCh1: false,
+        presets: ["all", "history"],
+        publicRole: "半身溃烂瘫痪在床的旧药剂师",
+        authorTruth: "当年协助“无面医师”提炼黑蔷薇毒素与“黑蔷薇之泪”的参与者，是莱因哈特破解毒理学秘密的活体字典。",
+        tags: ["毒理学活体字典", "黑蔷薇之泪", "无面医师旧部"],
+        note: "连接历史毒素研发与当下诊所调查。"
+      }
+    ];
+
+    // Edges: from -> to, type: bond | power | fate | intel
+    // coreLabel: true means shown even in default "all" view if not cluttered; others show on hover / focused preset
+    const EDGES = [
+      // --- Protagonist & Core Emotional / Synesthesia ---
+      { from: "reinhart", to: "celestine", type: "bond", label: "理智同盟 · 联觉真空", core: true, canon: true, canonLabel: "医患初诊 · 拒绝开药", curve: -22 },
+      { from: "reinhart", to: "cecilia",   type: "bond", label: "情感突破 · 联觉失能", core: true, canon: true, canonLabel: "反常贪婪 · 触发不适", curve: 26 },
+      { from: "celestine", to: "cecilia",  type: "bond", label: "双子共感 · 50米枷锁", core: true, canon: true, canonLabel: "公爵双子 · 姐姐护妹", curve: -24, bi: true },
+      { from: "reinhart", to: "irene",     type: "bond", label: "存在试探 · 赎罪同伴", core: true, canon: true, canonLabel: "医护搭档 · 互相试探", curve: 22, bi: true },
+      { from: "isolde",   to: "reinhart",  type: "fate", label: "1885遗物 · 十年追踪源头", core: true, canon: false, curve: -20 },
+      { from: "celestina",to: "reinhart",  type: "fate", label: "跨15年共振 · 《逆绽篇》", core: true, canon: false, curve: -32 },
+      { from: "reinhart", to: "clarissa",  type: "intel",label: "揭破少校 · 假手札诛心", core: false, canon: true, canonLabel: "识破毒理 / 揭破“诺德少校”", curve: 18, bi: true },
+
+      // --- Eldritch & Twins & Priesthood ---
+      { from: "uhmr",     to: "cecilia",   type: "fate", label: "灵魂直连 · 容器侵蚀", core: true, canon: false, curve: -18 },
+      { from: "uhmr",     to: "celestine", type: "fate", label: "灵魂半封锁", core: false, canon: false, curve: -45 },
+      { from: "elias",    to: "uhmr",      type: "fate", label: "原教旨献祭唤醒", core: true, canon: false, curve: -18 },
+      { from: "celestina",to: "uhmr",      type: "fate", label: "冰眼自封 · 冻死神种", core: false, canon: false, curve: 18 },
+
+      // --- Clarissa & Twins & Past ---
+      { from: "clarissa", to: "celestine", type: "power",label: "毒理圈养 · 坏未来映照", core: true, canon: true, canonLabel: "监护人 · 长期下药", curve: 24 },
+      { from: "clarissa", to: "cecilia",   type: "power",label: "玩偶之家 · 催眠控制", core: false, canon: true, canonLabel: "监护人 · 严格控制", curve: -22 },
+      { from: "celestina",to: "clarissa",  type: "fate", label: "1880背叛原点 · 遗留丝带", core: true, canon: false, curve: 26 },
+      { from: "clarissa", to: "viktor",    type: "power",label: "管理层指挥 / 终局反噬", core: true, canon: false, curve: -18, bi: true },
+      { from: "friedrich",to: "clarissa",  type: "power",label: "恒温蔷薇 · 最高端客户", core: false, canon: false, curve: 24 },
+
+      // --- Power Triangle & Resource Loop ---
+      { from: "viktor",   to: "elias",     type: "power",label: "动机互斥 · 借刀除害", core: true, canon: false, curve: 22, bi: true },
+      { from: "friedrich",to: "viktor",    type: "power",label: "建议收缴全镇止痛药", core: true, canon: false, curve: -20 },
+      { from: "kyriakos", to: "friedrich", type: "power",label: "盲井煤炭 → 温室供暖", core: true, canon: false, curve: -20 },
+      { from: "kyriakos", to: "bruno",     type: "power",label: "强令盲井掘进 · 矿难元凶", core: true, canon: false, curve: -16 },
+      { from: "viktor",   to: "kyriakos",  type: "power",label: "忠实走狗 · 配额施压", core: false, canon: false, curve: 42 },
+
+      // --- Clinic / Arthur / Harlan ---
+      { from: "arthur",   to: "irene",     type: "fate", label: "父女 · 伪造死亡证明", core: true, canon: false, curve: -16 },
+      { from: "viktor",   to: "arthur",    type: "power",label: "1895.11.10 投毒灭口", core: false, canon: false, curve: -95 },
+      { from: "harlan",   to: "irene",     type: "bond", label: "病态暗恋 · 运回父尸", core: false, canon: false, curve: -22 },
+      { from: "viktor",   to: "harlan",    type: "power",label: "瘫痪母亲救命药要挟", core: false, canon: false, curve: 75 },
+      { from: "harlan",   to: "reinhart",  type: "intel",label: "监视嫉妒 · 怕诊所入局", core: false, canon: false, curve: 22 },
+      { from: "friedrich",to: "irene",     type: "intel",label: "诊所非法药物交易", core: false, canon: false, curve: 88 },
+
+      // --- Gears tied to Viktor & History ---
+      { from: "viktor",   to: "margret",   type: "fate", label: "夫妻 · 沉默的档案员", core: false, canon: false, curve: 16 },
+      { from: "viktor",   to: "gustavus",  type: "power",label: "瘫妻续命药 → 记录黑账", core: false, canon: false, curve: -18 },
+      { from: "viktor",   to: "rurik",     type: "power",label: "帝都人质儿 → 深夜押运", core: false, canon: false, curve: 24 },
+      { from: "viktor",   to: "august",    type: "power",label: "截留求救电报", core: false, canon: false, curve: 48 },
+      { from: "august",   to: "celestina", type: "fate", label: "1880 截留求救电报", core: false, canon: false, curve: -110 },
+      { from: "august",   to: "reinhart",  type: "intel",label: "截留发往帝国的电报", core: false, canon: false, curve: 115 },
+      { from: "reinhart", to: "gustavus",  type: "intel",label: "查出黑账 · 道德困境", core: false, canon: false, curve: 65 },
+      { from: "reinhart", to: "rurik",     type: "intel",label: "押运伤员暴露物证", core: false, canon: false, curve: 82 },
+
+      // --- 《逆绽篇》 Three Scrolls & Underground ---
+      { from: "celestina",to: "viktor",    type: "fate", label: "留《诛心之卷》· 深夜战栗", core: true, canon: false, curve: -36 },
+      { from: "celestina",to: "lilith",    type: "fate", label: "《血脉之卷》缝入旧毛衣", core: false, canon: false, curve: 32 },
+      { from: "celestina",to: "beren",     type: "fate", label: "残卷发酵为《地下歌谣集》", core: false, canon: false, curve: -26 },
+      { from: "friedrich",to: "lilith",    type: "power",label: "温室耗材 · 花粉侵蚀", core: false, canon: false, curve: 18 },
+      { from: "grem",     to: "celestina", type: "fate", label: "1880 偷铸反抗匕首", core: false, canon: false, curve: 65 },
+      { from: "grem",     to: "lilith",    type: "fate", label: "打造自卫匕首 · 悲剧催化", core: false, canon: false, curve: -20 },
+      { from: "beren",    to: "reinhart",  type: "intel",label: "歌谣破译 · 尸骨坐标", core: false, canon: false, curve: 20 },
+      { from: "hermann",  to: "reinhart",  type: "intel",label: "毒理学活体字典", core: false, canon: false, curve: -24 },
+
+      // --- Gray / Tavern / Jude / Bruno ---
+      { from: "karl",     to: "reinhart",  type: "bond", label: "暗中使绊 · 呼吸空间", core: true, canon: true, canonLabel: "烈酒试探 · 老兵克制", curve: -22, bi: true },
+      { from: "karl",     to: "clara",     type: "bond", label: "酒馆雇佣 · 沉默庇护", core: false, canon: true, canonLabel: "酒馆老板与女招待", curve: 18 },
+      { from: "boris",    to: "clara",     type: "fate", label: "父女 · 送葬手势隐痛", core: false, canon: false, curve: -22 },
+      { from: "reinhart", to: "clara",     type: "bond", label: "非工具性温情连接", core: false, canon: true, canonLabel: "点破颧骨挫伤", curve: 35 },
+      { from: "reinhart", to: "boris",     type: "intel",label: "治病收编 · 下级眼线", core: false, canon: true, canonLabel: "岗亭送葬手势", curve: 46 },
+      { from: "reinhart", to: "jude",      type: "intel",label: "银币委托 · 感知校准锚", core: true, canon: true, canonLabel: "银币买情报 · 隐性揭穿谎言", curve: -18, bi: true },
+      { from: "annabel",  to: "jude",      type: "power",label: "驱逐出院 · 植入盲区", core: false, canon: false, curve: 20 },
+      { from: "bruno",    to: "reinhart",  type: "bond", label: "矿难急救 · 视作主井支柱", core: false, canon: true, canonLabel: "矿难跪求急救", curve: 24 },
+      { from: "elias",    to: "annabel",   type: "power",label: "宗教教育 · 历史篡改", core: false, canon: false, curve: 85 }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const initialPositions = {};
+    NODES.forEach(n => { initialPositions[n.id] = { x: n.x, y: n.y }; });
+
+    const state = {
+      preset: "all",
+      activeEdgeTypes: new Set(["bond", "power", "fate", "intel"]),
+      selectedId: "reinhart",
+      hoveredId: null,
+      showAllLabels: false,
+      searchQuery: "",
+      // Pan & Zoom transform
+      tx: 0,
+      ty: 0,
+      scale: 1
+    };
+
+    // DOM References
+    const svgEl = document.getElementById("graph-svg");
+    const viewportGroup = document.getElementById("viewport-group");
+    const edgesLayer = document.getElementById("edges-layer");
+    const edgeLabelsLayer = document.getElementById("edge-labels-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+    const inspectorPanel = document.getElementById("inspector-panel");
+    const inspectorContent = document.getElementById("inspector-content");
+    const statsPill = document.getElementById("stats-pill");
+    const zoomReadout = document.getElementById("zoom-readout");
+    const searchInput = document.getElementById("search-input");
+    const btnToggleLabels = document.getElementById("btn-toggle-labels");
+    const toastEl = document.getElementById("toast");
+
+    const nodeMap = new Map(NODES.map(n => [n.id, n]));
+
+    // =========================================================================
+    // 3. FILTERING HELPERS
+    // =========================================================================
+    function getVisibleNodes() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return NODES.filter(n => {
+        if (state.preset === "canon" && !n.canonCh1) return false;
+        if (state.preset !== "all" && state.preset !== "canon" && !n.presets.includes(state.preset)) return false;
+        if (q) {
+          const hay = (n.name + " " + n.subtitle + " " + n.publicRole + " " + (state.preset === "canon" ? "" : n.authorTruth) + " " + n.tags.join(" ")).toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+    }
+
+    function getVisibleEdges(visibleNodeIds) {
+      return EDGES.filter(e => {
+        if (!visibleNodeIds.has(e.from) || !visibleNodeIds.has(e.to)) return false;
+        if (!state.activeEdgeTypes.has(e.type)) return false;
+        if (state.preset === "canon" && !e.canon) return false;
+        return true;
+      });
+    }
+
+    function getEdgeLabelText(e) {
+      if (state.preset === "canon" && e.canonLabel) return e.canonLabel;
+      return e.label;
+    }
+
+    // Compute quadratic Bezier path and midpoint
+    function computeCurve(e) {
+      const a = nodeMap.get(e.from);
+      const b = nodeMap.get(e.to);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+
+      // Shorten endpoints to stop at circle border
+      const startPad = a.r + 5;
+      const endPad = b.r + 7;
+      const sx = a.x + ux * startPad;
+      const sy = a.y + uy * startPad;
+      const ex = b.x - ux * endPad;
+      const ey = b.y - uy * endPad;
+
+      // Perpendicular offset for curve
+      const nx = -uy;
+      const ny = ux;
+      const cOff = e.curve || 0;
+      const cx = (sx + ex) / 2 + nx * cOff;
+      const cy = (sy + ey) / 2 + ny * cOff;
+
+      // Point at t = 0.5 on quadratic Bezier
+      const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+      const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+
+      return {
+        d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+        mx, my
+      };
+    }
+
+    // =========================================================================
+    // 4. SVG RENDERING
+    // =========================================================================
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function renderGraph() {
+      const visibleNodes = getVisibleNodes();
+      const visibleNodeIds = new Set(visibleNodes.map(n => n.id));
+      const visibleEdges = getVisibleEdges(visibleNodeIds);
+
+      // Active focus node (hover takes precedence over nothing, click keeps sidebar but doesn't dim unless hovered)
+      const focusId = state.hoveredId;
+      const connectedToFocus = new Set();
+      if (focusId && visibleNodeIds.has(focusId)) {
+        connectedToFocus.add(focusId);
+        visibleEdges.forEach(e => {
+          if (e.from === focusId) connectedToFocus.add(e.to);
+          if (e.to === focusId) connectedToFocus.add(e.from);
+        });
+      }
+
+      // Clear layers
+      edgesLayer.innerHTML = "";
+      edgeLabelsLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      // Render Edges
+      visibleEdges.forEach((e, idx) => {
+        const meta = EDGE_META[e.type];
+        const geom = computeCurve(e);
+        const isHighlighted = focusId && (e.from === focusId || e.to === focusId);
+        const isDimmed = focusId && !isHighlighted;
+
+        const g = createSvgEl("g", {
+          class: "edge-group" + (isDimmed ? " dimmed" : ""),
+          "data-edge-idx": idx
+        });
+
+        const pathAttrs = {
+          d: geom.d,
+          fill: "none",
+          stroke: meta.color,
+          "stroke-width": isHighlighted ? "2.4" : (e.core ? "1.6" : "1.15"),
+          "stroke-opacity": isHighlighted ? "0.96" : (e.core ? "0.68" : "0.42"),
+          "marker-end": meta.marker
+        };
+        if (e.bi) pathAttrs["marker-start"] = meta.marker;
+        if (meta.dash) pathAttrs["stroke-dasharray"] = meta.dash;
+
+        g.appendChild(createSvgEl("path", pathAttrs));
+        edgesLayer.appendChild(g);
+
+        // Decide whether to render edge label
+        const showLabel =
+          isHighlighted ||
+          state.showAllLabels ||
+          (state.preset !== "all" && !focusId) ||
+          (state.preset === "all" && !focusId && e.core);
+
+        if (showLabel) {
+          const textStr = getEdgeLabelText(e);
+          const lg = createSvgEl("g", {
+            class: "edge-group" + (isDimmed ? " dimmed" : ""),
+            style: "pointer-events: none;"
+          });
+          // Estimate pill width cleanly for Chinese + ASCII
+          const charWeight = Array.from(textStr).reduce((acc, ch) => acc + (/[\u4e00-\u9fa5]/.test(ch) ? 10.2 : 6.2), 0);
+          const pillW = charWeight + 12;
+          const pillH = 18;
+
+          lg.appendChild(createSvgEl("rect", {
+            x: (geom.mx - pillW / 2).toFixed(1),
+            y: (geom.my - pillH / 2).toFixed(1),
+            width: pillW.toFixed(1),
+            height: pillH,
+            rx: "4",
+            class: "edge-label-bg",
+            stroke: isHighlighted ? meta.color : "rgba(255,255,255,0.1)",
+            "stroke-opacity": isHighlighted ? "0.7" : "0.5"
+          }));
+
+          const t = createSvgEl("text", {
+            x: geom.mx.toFixed(1),
+            y: (geom.my + 3.6).toFixed(1),
+            "text-anchor": "middle",
+            fill: isHighlighted ? "#ffffff" : meta.color,
+            "fill-opacity": isHighlighted ? "1" : "0.9",
+            "font-size": isHighlighted ? "11.2" : "10.4",
+            "font-weight": isHighlighted ? "600" : "400"
+          });
+          t.textContent = textStr;
+          lg.appendChild(t);
+          edgeLabelsLayer.appendChild(lg);
+        }
+      });
+
+      // Render Nodes
+      visibleNodes.forEach(n => {
+        const fmeta = FACTION_META[n.faction];
+        const isSelected = state.selectedId === n.id;
+        const isDimmed = focusId && !connectedToFocus.has(n.id);
+
+        const g = createSvgEl("g", {
+          class: "node-group" + (isDimmed ? " dimmed" : ""),
+          transform: `translate(${n.x.toFixed(1)}, ${n.y.toFixed(1)})`,
+          "data-id": n.id,
+          style: `color: ${fmeta.color}`
+        });
+
+        // Outer halo when selected
+        if (isSelected) {
+          if (n.shape === "diamond") {
+            const s = n.r + 8;
+            g.appendChild(createSvgEl("polygon", {
+              points: `0,${-s} ${s},0 0,${s} ${-s},0`,
+              fill: "none",
+              stroke: fmeta.color,
+              "stroke-width": "1.6",
+              "stroke-opacity": "0.75",
+              "stroke-dasharray": "4 3"
+            }));
+          } else {
+            g.appendChild(createSvgEl("circle", {
+              r: n.r + 7,
+              fill: "none",
+              stroke: fmeta.color,
+              "stroke-width": "1.6",
+              "stroke-opacity": "0.75",
+              "stroke-dasharray": "4 3"
+            }));
+          }
+        }
+
+        // Main node shape
+        if (n.shape === "diamond") {
+          const s = n.r;
+          g.appendChild(createSvgEl("polygon", {
+            class: "node-ring",
+            points: `0,${-s} ${s},0 0,${s} ${-s},0`,
+            fill: fmeta.fill,
+            stroke: fmeta.stroke,
+            "stroke-width": isSelected ? "2.8" : "2"
+          }));
+          // Inner star motif
+          const si = s * 0.42;
+          g.appendChild(createSvgEl("polygon", {
+            points: `0,${-si} ${si},0 0,${si} ${-si},0`,
+            fill: fmeta.color,
+            "fill-opacity": "0.28"
+          }));
+        } else {
+          g.appendChild(createSvgEl("circle", {
+            class: "node-ring",
+            r: n.r,
+            fill: fmeta.fill,
+            stroke: fmeta.stroke,
+            "stroke-width": isSelected ? "2.8" : "1.9",
+            "stroke-dasharray": n.deceased ? "4 3" : ""
+          }));
+          // Inner delicate ring for major characters
+          if (n.r >= 25) {
+            g.appendChild(createSvgEl("circle", {
+              r: n.r - 4.5,
+              fill: "none",
+              stroke: fmeta.stroke,
+              "stroke-width": "0.7",
+              "stroke-opacity": "0.45"
+            }));
+          }
+        }
+
+        // Short monogram inside node
+        const mono = createSvgEl("text", {
+          x: "0",
+          y: "4.5",
+          "text-anchor": "middle",
+          fill: "#f1ece2",
+          "font-size": n.r >= 28 ? "13" : "11.5",
+          "font-weight": "600",
+          "font-family": '"Songti SC", "Noto Serif SC", Georgia, serif',
+          style: "pointer-events: none;"
+        });
+        mono.textContent = n.name.startsWith("修女") ? "安娜" : (n.name.startsWith("老") ? "贝伦" : n.name.slice(0, 2));
+        g.appendChild(mono);
+
+        // Name & Subtitle Pill below node
+        const nameY = n.r + 16;
+        const nameText = createSvgEl("text", {
+          x: "0",
+          y: nameY,
+          "text-anchor": "middle",
+          fill: "#f4efe6",
+          "font-size": n.r >= 26 ? "14" : "12.5",
+          "font-weight": "600",
+          style: "pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 8px #000;"
+        });
+        nameText.textContent = n.name;
+        g.appendChild(nameText);
+
+        const subText = createSvgEl("text", {
+          x: "0",
+          y: nameY + 14,
+          "text-anchor": "middle",
+          fill: fmeta.color,
+          "fill-opacity": "0.88",
+          "font-size": "10.5",
+          style: "pointer-events: none; text-shadow: 0 1px 3px #000;"
+        });
+        subText.textContent = (state.preset === "canon" && n.id === "clarissa")
+          ? "监护人"
+          : (state.preset === "canon" && n.id === "karl")
+          ? "酒馆老板"
+          : n.subtitle;
+        g.appendChild(subText);
+
+        // Pointer Events for Hover, Click & Node Drag
+        g.addEventListener("mouseenter", () => {
+          if (!dragState.active) {
+            state.hoveredId = n.id;
+            renderGraph();
+          }
+        });
+        g.addEventListener("mouseleave", () => {
+          if (!dragState.active && state.hoveredId === n.id) {
+            state.hoveredId = null;
+            renderGraph();
+          }
+        });
+        g.addEventListener("mousedown", (ev) => {
+          ev.stopPropagation();
+          startNodeDrag(ev, n);
+        });
+
+        nodesLayer.appendChild(g);
+      });
+
+      // Update stats counter
+      statsPill.textContent = `显示 ${visibleNodes.length} 位人物 · ${visibleEdges.length} 条关系` +
+        (state.preset === "canon" ? "（第一章水位线 · 隐藏剧透）" : "");
+      applyTransform();
+    }
+
+    // =========================================================================
+    // 5. INSPECTOR SIDEBAR RENDERING
+    // =========================================================================
+    function renderInspector() {
+      const n = nodeMap.get(state.selectedId);
+      if (!n) {
+        inspectorContent.innerHTML = `<div class="text-xs text-[#8e96a8] py-8 text-center">点击图谱中任意人物节点查看详细档案。</div>`;
+        return;
+      }
+
+      const fmeta = FACTION_META[n.faction];
+      const isCanonMode = state.preset === "canon";
+
+      // Gather related edges
+      const rels = EDGES.filter(e => {
+        if (e.from !== n.id && e.to !== n.id) return false;
+        if (isCanonMode && !e.canon) return false;
+        return true;
+      });
+
+      const relHtml = rels.length ? rels.map(e => {
+        const otherId = e.from === n.id ? e.to : e.from;
+        const other = nodeMap.get(otherId);
+        if (!other) return "";
+        if (isCanonMode && !other.canonCh1) return "";
+        const em = EDGE_META[e.type];
+        const dir = e.bi ? "↔" : (e.from === n.id ? "→" : "←");
+        const lbl = getEdgeLabelText(e);
+        return `
+          <button data-jump="${other.id}" class="jump-rel-btn w-full text-left px-2.5 py-2 rounded-md bg-[#181c26] hover:bg-[#202636] border border-white/5 hover:border-[#c8a464]/35 transition flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-[#ece6da] flex items-center gap-1.5">
+                <span style="color:${em.color}" class="font-bold">${dir}</span>
+                <span>${other.name}</span>
+              </div>
+              <div class="text-[11px] text-[#98a0b2] mt-0.5 leading-snug">${lbl}</div>
+            </div>
+            <span class="shrink-0 w-2 h-2 rounded-full mt-1.5" style="background:${em.color}"></span>
+          </button>
+        `;
+      }).join("") : `<div class="text-xs text-[#6f778a] italic">当前水位线下无已披露连线。</div>`;
+
+      const tagsHtml = n.tags.map(t =>
+        `<span class="text-[10.5px] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[#c9c2b4]">${t}</span>`
+      ).join("");
+
+      inspectorContent.innerHTML = `
+        <div class="space-y-4">
+          <!-- Header Card -->
+          <div class="p-3.5 rounded-lg bg-[#161a24] border" style="border-color:${fmeta.color}44">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="serif-title text-lg font-bold text-[#f4efe6]">${n.name}</h2>
+                <div class="text-xs mt-0.5" style="color:${fmeta.color}">${n.subtitle}</div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full border shrink-0" style="color:${fmeta.color}; border-color:${fmeta.color}55; background:${fmeta.color}15">
+                ${fmeta.label}
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-3">${tagsHtml}</div>
+          </div>
+
+          <!-- Public Role -->
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-[#8e96a8] mb-1 font-medium">表层身份 / 读者可见</div>
+            <p class="text-xs leading-relaxed text-[#d9d3c7] bg-[#161a24]/70 p-2.5 rounded-md border border-white/5">${n.publicRole}</p>
+          </div>
+
+          <!-- AUTHOR Truth -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] uppercase tracking-wider text-[#e58c99] font-medium">AUTHOR 真相 / 核心钩子</span>
+              ${isCanonMode ? `<span class="text-[10px] text-[#c8a464]">CANON 模式已遮蔽</span>` : ""}
+            </div>
+            ${isCanonMode
+              ? `<div class="text-xs text-[#7e8796] bg-[#161a24]/60 p-2.5 rounded-md border border-dashed border-white/10">当前处于“第一章 CANON 水位线”模式，已自动隐藏未披露剧透。切换至其他模式可查看完整真相。</div>`
+              : `<p class="text-xs leading-relaxed text-[#f1e4e6] bg-[#241319]/65 p-2.5 rounded-md border border-[#c93b4f]/30">${n.authorTruth}</p>`
+            }
+          </div>
+
+          <!-- Author Note -->
+          ${!isCanonMode && n.note ? `
+            <div class="text-[11.5px] leading-relaxed text-[#d9c7a3] bg-[#211c12]/60 border-l-2 border-[#c8a464] pl-2.5 py-1.5 pr-2 rounded-r">
+              ${n.note}
+            </div>
+          ` : ""}
+
+          <!-- Connections List -->
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-[#8e96a8] mb-2 font-medium">直接关系网 (${rels.length})</div>
+            <div class="space-y-1.5">
+              ${relHtml}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Bind jump links
+      inspectorContent.querySelectorAll(".jump-rel-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-jump");
+          if (targetId && nodeMap.has(targetId)) {
+            state.selectedId = targetId;
+            renderGraph();
+            renderInspector();
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. PAN, ZOOM & NODE DRAGGING
+    // =========================================================================
+    function applyTransform() {
+      viewportGroup.setAttribute("transform", `translate(${state.tx.toFixed(1)}, ${state.ty.toFixed(1)}) scale(${state.scale.toFixed(3)})`);
+      zoomReadout.textContent = Math.round(state.scale * 100) + "%";
+    }
+
+    function clientToSvgCoords(clientX, clientY) {
+      const pt = svgEl.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const ctm = svgEl.getScreenCTM();
+      if (!ctm) return { x: 0, y: 0 };
+      const svgPt = pt.matrixTransform(ctm.inverse());
+      return {
+        x: (svgPt.x - state.tx) / state.scale,
+        y: (svgPt.y - state.ty) / state.scale,
+        rawX: svgPt.x,
+        rawY: svgPt.y
+      };
+    }
+
+    const dragState = {
+      active: false,
+      mode: null, // "pan" | "node"
+      node: null,
+      startRawX: 0,
+      startRawY: 0,
+      origTx: 0,
+      origTy: 0,
+      origNodeX: 0,
+      origNodeY: 0,
+      moved: false
+    };
+
+    function startNodeDrag(ev, node) {
+      const coords = clientToSvgCoords(ev.clientX, ev.clientY);
+      dragState.active = true;
+      dragState.mode = "node";
+      dragState.node = node;
+      dragState.startRawX = coords.rawX;
+      dragState.startRawY = coords.rawY;
+      dragState.origNodeX = node.x;
+      dragState.origNodeY = node.y;
+      dragState.moved = false;
+      svgEl.classList.add("dragging");
+    }
+
+    svgEl.addEventListener("mousedown", (ev) => {
+      const coords = clientToSvgCoords(ev.clientX, ev.clientY);
+      dragState.active = true;
+      dragState.mode = "pan";
+      dragState.startRawX = coords.rawX;
+      dragState.startRawY = coords.rawY;
+      dragState.origTx = state.tx;
+      dragState.origTy = state.ty;
+      dragState.moved = false;
+      svgEl.classList.add("dragging");
+    });
+
+    window.addEventListener("mousemove", (ev) => {
+      if (!dragState.active) return;
+      const coords = clientToSvgCoords(ev.clientX, ev.clientY);
+      const dx = coords.rawX - dragState.startRawX;
+      const dy = coords.rawY - dragState.startRawY;
+      if (Math.hypot(dx, dy) > 3) dragState.moved = true;
+
+      if (dragState.mode === "pan") {
+        state.tx = dragState.origTx + dx;
+        state.ty = dragState.origTy + dy;
+        applyTransform();
+      } else if (dragState.mode === "node" && dragState.node) {
+        dragState.node.x = dragState.origNodeX + dx / state.scale;
+        dragState.node.y = dragState.origNodeY + dy / state.scale;
+        renderGraph();
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!dragState.active) return;
+      const wasNodeClick = dragState.mode === "node" && !dragState.moved && dragState.node;
+      const clickedNode = dragState.node;
+      dragState.active = false;
+      dragState.mode = null;
+      dragState.node = null;
+      svgEl.classList.remove("dragging");
+
+      if (wasNodeClick) {
+        state.selectedId = clickedNode.id;
+        inspectorPanel.classList.remove("hidden");
+        inspectorPanel.classList.add("flex");
+        renderGraph();
+        renderInspector();
+      }
+    });
+
+    svgEl.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const coords = clientToSvgCoords(ev.clientX, ev.clientY);
+      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      const nextScale = Math.min(2.6, Math.max(0.45, state.scale * factor));
+      const ratio = nextScale / state.scale;
+
+      // Zoom towards cursor
+      state.tx = coords.rawX - (coords.rawX - state.tx) * ratio;
+      state.ty = coords.rawY - (coords.rawY - state.ty) * ratio;
+      state.scale = nextScale;
+      applyTransform();
+    }, { passive: false });
+
+    // =========================================================================
+    // 7. CONTROLS & EXPORT (HD PNG / SVG)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("opacity-0"), 2400);
+    }
+
+    // Preset switching
+    document.getElementById("preset-bar").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-preset]");
+      if (!btn) return;
+      state.preset = btn.getAttribute("data-preset");
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b === btn));
+      // If selected node is hidden in new preset, pick first visible node
+      const vis = getVisibleNodes();
+      if (vis.length && !vis.some(n => n.id === state.selectedId)) {
+        state.selectedId = vis[0].id;
+      }
+      renderGraph();
+      renderInspector();
+    });
+
+    // Edge type filtering
+    document.getElementById("edge-filter-bar").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-etype]");
+      if (!btn) return;
+      const et = btn.getAttribute("data-etype");
+      if (state.activeEdgeTypes.has(et)) {
+        state.activeEdgeTypes.delete(et);
+        btn.classList.add("inactive");
+      } else {
+        state.activeEdgeTypes.add(et);
+        btn.classList.remove("inactive");
+      }
+      renderGraph();
+    });
+
+    // Search
+    searchInput.addEventListener("input", (ev) => {
+      state.searchQuery = ev.target.value;
+      renderGraph();
+    });
+
+    // Toggle all labels
+    btnToggleLabels.addEventListener("click", () => {
+      state.showAllLabels = !state.showAllLabels;
+      btnToggleLabels.textContent = "全部标签: " + (state.showAllLabels ? "开" : "关");
+      btnToggleLabels.classList.toggle("border-[#c8a464]/70", state.showAllLabels);
+      renderGraph();
+    });
+
+    // Reset view & node positions
+    document.getElementById("btn-reset-view").addEventListener("click", () => {
+      NODES.forEach(n => {
+        n.x = initialPositions[n.id].x;
+        n.y = initialPositions[n.id].y;
+      });
+      state.tx = 0;
+      state.ty = 0;
+      state.scale = 1;
+      state.hoveredId = null;
+      state.searchQuery = "";
+      searchInput.value = "";
+      renderGraph();
+      showToast("已重置节点布局与视角");
+    });
+
+    // Zoom buttons
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      state.scale = Math.min(2.6, state.scale * 1.18);
+      applyTransform();
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      state.scale = Math.max(0.45, state.scale * 0.85);
+      applyTransform();
+    });
+    document.getElementById("btn-fit-screen").addEventListener("click", () => {
+      state.tx = 0;
+      state.ty = 0;
+      state.scale = 1;
+      applyTransform();
+    });
+
+    // Close mobile inspector
+    document.getElementById("btn-close-inspector").addEventListener("click", () => {
+      inspectorPanel.classList.add("hidden");
+      inspectorPanel.classList.remove("flex");
+    });
+
+    // Build standalone SVG string for export
+    function buildExportSvgString() {
+      const clone = svgEl.cloneNode(true);
+      clone.setAttribute("width", "1680");
+      clone.setAttribute("height", "1060");
+      clone.setAttribute("viewBox", "0 0 1680 1060");
+      // Reset pan/zoom on exported image so the whole map is crisp and centered
+      const vp = clone.querySelector("#viewport-group");
+      if (vp) vp.setAttribute("transform", "translate(0, 0) scale(1)");
+
+      // Add inline style block for standalone SVG fidelity
+      const styleEl = document.createElementNS(SVG_NS, "style");
+      styleEl.textContent = `
+        text { font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+        .edge-label-bg { fill: rgba(11, 13, 18, 0.88); stroke: rgba(255,255,255,0.12); stroke-width: 0.8; }
+      `;
+      clone.insertBefore(styleEl, clone.firstChild);
+
+      // Add title stamp at top-left for exported static image
+      const stamp = createSvgEl("g", {});
+      const titleT = createSvgEl("text", {
+        x: "36", y: "44", fill: "#ece5d8", "font-size": "22", "font-weight": "700",
+        "font-family": '"Songti SC", "Noto Serif SC", Georgia, serif', "letter-spacing": "2"
+      });
+      titleT.textContent = "《霜蔷镇》人物关系网图谱";
+      const subT = createSvgEl("text", {
+        x: "36", y: "66", fill: "#c8a464", "font-size": "12", "letter-spacing": "1.5"
+      });
+      const presetNames = {
+        all: "1895 完整图谱（全剧透）",
+        core: "核心情感与救赎线",
+        power: "权力三角与资源闭环",
+        history: "历史宿命与《逆绽篇》流向",
+        canon: "第一章 CANON 水位线"
+      };
+      subT.textContent = presetNames[state.preset] || "1895 创作总案";
+      stamp.appendChild(titleT);
+      stamp.appendChild(subT);
+      clone.appendChild(stamp);
+
+      const serializer = new XMLSerializer();
+      return '<?xml version="1.0" encoding="UTF-8"?>\n' + serializer.serializeToString(clone);
+    }
+
+    document.getElementById("btn-export-svg").addEventListener("click", () => {
+      try {
+        const svgStr = buildExportSvgString();
+        const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `霜蔷镇_人物关系网_${state.preset}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("已导出矢量 SVG 文件");
+      } catch (err) {
+        showToast("导出失败，请重试");
+      }
+    });
+
+    document.getElementById("btn-export-png").addEventListener("click", () => {
+      try {
+        const svgStr = buildExportSvgString();
+        const img = new Image();
+        const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(svgBlob);
+        img.onload = () => {
+          const scaleFactor = 2; // 3360 x 2120 HD PNG
+          const canvas = document.createElement("canvas");
+          canvas.width = 1680 * scaleFactor;
+          canvas.height = 1060 * scaleFactor;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#0b0d12";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.scale(scaleFactor, scaleFactor);
+          ctx.drawImage(img, 0, 0, 1680, 1060);
+          URL.revokeObjectURL(url);
+
+          const pngUrl = canvas.toDataURL("image/png");
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = `霜蔷镇_人物关系网_${state.preset}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast("已导出 2x 高清 PNG 图片");
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast("PNG 渲染失败，可尝试导出 SVG");
+        };
+        img.src = url;
+      } catch (err) {
+        showToast("导出失败，请重试");
+      }
+    });
+
+    // Initial Render
+    renderGraph();
+    renderInspector();
+  </script>
+</body>
+</html>
